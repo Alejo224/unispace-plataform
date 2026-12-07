@@ -1,24 +1,3 @@
----
-fileClass: NotaBase, NotaBase-mejorado
-id:
-tipo:
-aliases:
-tags:
-  - Dev/Coding/Java
-  - Dev/Backend
-  - Dev/Backend/Spring-Boot
-  - Dev
-  - Dev/Coding
-fecha_creacion: 2026-11-30
-fecha_actualizacion:
-autor: Alejandro
-estado: En progreso
-categoria:
-  - SoftwareDeveloper
-referencias:
-enlace_directo:
-source:
----
 # Contexto general
 
 Cada estudiante o grupo deberá diseñar, desarrollar y documentar una
