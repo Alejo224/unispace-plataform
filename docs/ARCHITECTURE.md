@@ -103,7 +103,7 @@ Cada servicio es un proyecto Maven independiente, con su propio Dockerfile, y or
 | GET | `/api/bookings` | Listar reservas |
 | GET | `/api/bookings/{id}` | Consultar reserva |
 | PUT | `/api/bookings/{id}` | Actualizar reserva |
-| DELETE | `/api/bookings/{id}` | Eliminar reserva (semántica pendiente, ver sección 10) |
+| DELETE | `/api/bookings/{id}` | Cancelar reserva (baja lógica: RESERVADA a CANCELADA; no elimina filas) |
 | PATCH | `/api/bookings/{id}/pickup` | Registrar recogida (RESERVADA a EN_PRESTAMO) |
 | PATCH | `/api/bookings/{id}/return` | Registrar devolución (EN_PRESTAMO a DEVUELTA) |
 | GET | `/api/bookings/availability` | Consultar disponibilidad (`resourceId`, `from`, `to`) |
@@ -112,6 +112,17 @@ Cada servicio es un proyecto Maven independiente, con su propio Dockerfile, y or
 | GET | `/api/incidents/{id}` | Consultar incidente |
 
 Incidentes: solo creación, consulta y listado (condición aprobada).
+
+**Cumplimiento del CRUD en reservas.** El historial de reservas se conserva, por lo que ninguna operación de la API elimina filas de `bookings`. El CRUD se satisface así:
+
+| Operación | Endpoint | Comportamiento |
+|---|---|---|
+| Create | `POST /api/bookings` | Crea la reserva en estado RESERVADA |
+| Read | `GET /api/bookings`, `GET /api/bookings/{id}` | Listado y consulta, incluyendo reservas DEVUELTA y CANCELADA |
+| Update | `PUT /api/bookings/{id}` y `PATCH` de `pickup` y `return` | Los cambios de estado se realizan únicamente mediante `pickup`, `return` y `DELETE` |
+| Delete | `DELETE /api/bookings/{id}` | Baja lógica: cambia el estado a CANCELADA y conserva el registro. Solo es válida desde RESERVADA; desde otros estados responde 409 |
+
+Los campos modificables mediante `PUT` y sus condiciones se definen al implementar `booking-service`.
 
 #### 3.4 Reparto de responsabilidad sobre disponibilidad
 
@@ -159,12 +170,12 @@ stateDiagram-v2
     [*] --> RESERVADA
     RESERVADA --> EN_PRESTAMO: pickup
     EN_PRESTAMO --> DEVUELTA: return
-    RESERVADA --> CANCELADA: cancelación
+    RESERVADA --> CANCELADA: DELETE (cancelación)
     DEVUELTA --> [*]
     CANCELADA --> [*]
 ```
 
-La devolución no elimina la reserva: actualiza su estado a DEVUELTA y registra la fecha de devolución, conservando el historial (D7). El mecanismo exacto de cancelación está pendiente (sección 10).
+La devolución no elimina la reserva: actualiza su estado a DEVUELTA y registra la fecha de devolución, conservando el historial (D7). La cancelación es un cambio de estado a CANCELADA expuesto mediante `DELETE`, sin eliminación física.
 
 #### 4.4 Manejo de errores de comunicación
 
@@ -214,7 +225,7 @@ El modelo detallado se encuentra en [[DATABASE]].
 
 - Un `Dockerfile` por microservicio y un `docker-compose.yml` en la raíz del repositorio.
 - Red interna de Docker; los contenedores se comunican por nombre de servicio.
-- Orden de arranque garantizado con healthchecks y `depends_on` con condición `service_healthy`: PostgreSQL, Eureka, servicios de dominio y, por último, Gateway.
+- Orden de arranque garantizado con healthchecks y `depends_on` con condición `service_healthy`: los servicios de dominio dependen de PostgreSQL y de Eureka saludables; el Gateway depende de Eureka. Eureka no depende de PostgreSQL.
 - Configuración mediante variables de entorno con valores predeterminados de desarrollo (`${VARIABLE:-valor}`) y un archivo `.env.example` versionado (D6). El archivo `.env` real permanece fuera del control de versiones.
 - Límites de memoria de la JVM por contenedor, dado que se ejecutan cinco aplicaciones Spring Boot y PostgreSQL en una misma máquina.
 
@@ -247,11 +258,10 @@ unispace-plataform/
 | P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 |
 | P4 | Compatibilidad de Lombok con la versión de Java definitiva |
 | P5 | Comando de healthcheck por contenedor (disponibilidad de `curl` o `wget` en la imagen) |
-| P6 | Mecanismo de cancelación de reservas y semántica de `DELETE /api/bookings/{id}` |
 | P7 | Códigos HTTP exactos cuando el usuario o recurso referenciado no existe |
 | P8 | Tecnología del frontend (se decide en el día 7) |
 
-La lista completa y su seguimiento están en [[DECISIONS]].
+La lista completa y su seguimiento, incluidos los pendientes ya cerrados, están en [[DECISIONS]].
 
 ## Véase También
 - [[DATABASE]]

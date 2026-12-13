@@ -16,7 +16,7 @@
 | D2 | Autenticación | Sin JWT ni autorización por roles; el rol es un atributo del usuario | Aprobada |
 | D3 | Comunicación entre servicios | `RestClient` con balanceo de carga de Spring Cloud | Aprobada |
 | D4 | API Gateway | Spring Cloud Gateway con WebFlux | Aprobada |
-| D5 | Versión de Java | Java 27 si se verifica entorno e imágenes Docker; si no, Java 25 LTS | Pendiente de verificación |
+| D5 | Versión de Java | Java 27 si se verifica entorno e imágenes Docker; si no, Java 25 LTS | Provisional (Java 27), pendiente de confirmar con pruebas locales |
 | D6 | Credenciales | Variables de entorno con valores predeterminados de desarrollo y `.env.example` | Aprobada |
 | D7 | Reservas | Se conserva el historial; la devolución actualiza el estado a DEVUELTA | Aprobada |
 | D8 | Convenciones de nombres | Código en inglés; columnas de PostgreSQL en español mediante `@Column(name)` | Aprobada |
@@ -73,7 +73,7 @@
 
 #### D5. Versión de Java
 
-- **Estado:** Pendiente de verificación. La decisión definitiva depende del entorno local del desarrollador.
+- **Estado:** Provisional. Se usa la versión confirmada por las pruebas locales del desarrollador; mientras no se registre ese resultado, el proyecto permanece en Java 27, que es la versión declarada en `eureka-server/pom.xml`. No se ha cambiado ninguna versión.
 - **Situación actual:** `eureka-server/pom.xml` declara `java.version` 27 con Spring Boot 4.2.0 y Spring Cloud 2026.0.0. Spring Boot 4.2 es compatible con Java 17 hasta 27. Java 27 no es versión LTS; Java 25 sí lo es.
 - **Criterio de decisión:**
   - Se mantiene Java 27 si `./mvnw test` y `./mvnw spring-boot:run` funcionan en el entorno local y existe una imagen Docker de Java 27 utilizable.
@@ -81,6 +81,8 @@
 - **Consecuencias:**
   - Todos los servicios deben usar la misma versión de Java.
   - Si se adopta Java 25, el único cambio sobre código existente es la propiedad `java.version` del pom de Eureka.
+  - La versión de Java se declara en un solo punto por servicio de aplicación (`java.version` del pom) y en `JAVA_VERSION` (`.env.example` y `docker-compose.yml`), que deben coincidir. Pasar a Java 25 implica cambiar ambos valores.
+  - Existen imágenes oficiales `eclipse-temurin:27-jdk` y `27-jre` (Ubuntu 26.04). Los registros del repositorio de imágenes indicaban que los binarios arm64 de Temurin 27 aún no estaban publicados en esa versión (P14).
   - El resultado de la verificación se registrará aquí al cerrarse (Día 0 del [[DEVELOPMENT_PLAN]]).
 
 #### D6. Gestión de credenciales y configuración
@@ -99,9 +101,10 @@
 - **Motivo:** El historial es necesario para trazabilidad y para asociar incidentes; mantiene el modelo simple.
 - **Consecuencias:**
   - La columna `fecha_devolucion` se agrega a `bookings`.
-  - Eliminar usuarios, recursos o reservas con datos asociados responde 409.
+  - Eliminar usuarios o recursos con reservas asociadas responde 409. Las reservas no se eliminan físicamente.
   - La disponibilidad se calcula con las reservas en estado RESERVADA y EN_PRESTAMO.
-  - Pendientes: mecanismo de cancelación y semántica de `DELETE` sobre reservas (P6).
+  - Cancelación (P6, cerrado): `DELETE /api/bookings/{id}` es una baja lógica que cambia el estado a CANCELADA y conserva el registro; solo es válida desde RESERVADA y responde 409 desde cualquier otro estado.
+  - Cumplimiento del CRUD: Create (`POST`), Read (`GET`), Update (`PUT`, `pickup`, `return`) y Delete (baja lógica). El detalle está en [[ARCHITECTURE]].
 
 #### D8. Convenciones de nombres
 
@@ -110,7 +113,7 @@
 - **Consecuencias:**
   - Existe una tabla de correspondencia entre campos Java y columnas (ver [[DATABASE]]).
   - Los nombres de columnas de llave foránea siguen el documento de requerimientos: `fk_user_id`, `fk_resource_id`, `fk_booking_id`.
-  - Las constantes de las enumeraciones no están definidas aún (P12).
+  - Los valores de las enumeraciones (roles, categorías, estados) se mantienen en español, tanto en base de datos como en la API y en las constantes Java (`RESERVADA`, `EN_PRESTAMO`, `DEVUELTA`, `ESTUDIANTE`, `ADMIN`), evitando conversores (P12, cerrado). Es la única excepción al uso de inglés.
 
 ### 3. Condiciones adicionales aprobadas
 
@@ -128,29 +131,45 @@
 - `resource-service` es dueño del estado permanente del recurso; `booking-service` calcula la disponibilidad por franja horaria.
 - Backend primero; frontend después de que las APIs funcionen.
 
-### 5. Registro de pendientes de verificación
+### 5. Decisiones de implementación (Día 1)
 
-| Id | Pendiente | Relacionado | Cuándo se resuelve |
-|---|---|---|---|
-| P1 | Verificar entorno local (`java -version`, `./mvnw test`, `./mvnw spring-boot:run`) y disponibilidad de imagen Docker de Java | D5 | Día 0 |
-| P2 | Nombre del starter de Spring Cloud Gateway WebFlux para el train 2026.0.0 | D4 | Día 2, antes del pom |
-| P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 | Documentación de API | Día 3, antes del pom |
-| P4 | Compatibilidad de Lombok con la versión de Java definitiva | D5 | Día 3, antes del pom |
-| P5 | Comando de healthcheck por contenedor (disponibilidad de `curl` o `wget` en la imagen base) | D6 | Día 1 |
-| P6 | Mecanismo de cancelación de reservas y semántica de `DELETE /api/bookings/{id}` frente a la conservación del historial | D7 | Día 5 |
-| P7 | Códigos HTTP cuando el usuario o recurso referenciado no existe | D3 | Día 5 |
-| P8 | Tecnología del frontend (Thymeleaf o React, Vue, Angular) | | Día 7 |
-| P9 | Tipo de dato de fechas (`TIMESTAMP` o `TIMESTAMPTZ`) | D1 | Día 1 |
-| P10 | Usuarios de base de datos por servicio (refuerzo opcional, no aprobado) | D1 | Si sobra tiempo |
-| P11 | Constraint de exclusión para impedir solapamientos de forma atómica (opcional, no aprobado) | D7 | Si sobra tiempo |
-| P12 | Idioma de las constantes de enumeraciones: se propone usar los mismos valores almacenados (`RESERVADA`, `EN_PRESTAMO`, `DEVUELTA`, `ESTUDIANTE`, etc.) para evitar conversores, lo que excepciona D8 para estas constantes | D8 | Antes del Día 3 |
-| P13 | Ajustes opcionales de Eureka en contenedores: `prefer-ip-address` y autopreservación en desarrollo | D6 | Día 1 y Día 2 |
+Decisiones técnicas menores tomadas al implementar la infraestructura. Son revisables sin afectar D1 a D8.
 
-### 6. Registro de cambios
+| Id | Decisión | Motivo |
+|---|---|---|
+| I1 | Imagen `postgres:17-alpine`, con volumen nombrado `postgres_data` montado en `/var/lib/postgresql/data` | Versión estable y de montaje convencional. Si se migra a PostgreSQL 18 o superior cambia el punto de montaje del volumen |
+| I2 | Dos scripts en `db/init/`: `01-schema.sql` y `02-seed.sql`. La base la crea `POSTGRES_DB` | Separa estructura y datos; los scripts solo se ejecutan con volumen vacío |
+| I3 | Dockerfile de Eureka multietapa: compilación con `./mvnw` dentro de la imagen (misma versión de Maven que en local), ejecución sobre imagen JRE, usuario sin privilegios, caché de BuildKit para `~/.m2` | Build reproducible desde un clon limpio sin Maven ni Java en el host |
+| I4 | Credenciales mediante variables con valores predeterminados de desarrollo solo en `docker-compose.yml` (D6); ningún archivo de configuración de aplicación contiene credenciales; `.env` está ignorado por Git | Cumple D6 y el arranque sin configuración manual |
+| I5 | Eureka no depende de PostgreSQL. El healthcheck de PostgreSQL usa TCP (`127.0.0.1`) | Eureka no usa base de datos. Con el socket local, `pg_isready` respondería saludable durante la fase de inicialización temporal, antes de terminar los scripts |
+| I6 | Un único usuario de base de datos (`POSTGRES_USER`) para todos los servicios | Simplicidad; los usuarios por servicio siguen abiertos (P10) |
+| I7 | Eureka con `mem_limit` de 512 MB y `-XX:MaxRAMPercentage=75` | Limitar la memoria total de seis contenedores |
+
+### 6. Registro de pendientes de verificación
+
+| Id | Pendiente | Relacionado | Estado | Cuándo se resuelve |
+|---|---|---|---|---|
+| P1 | Verificar entorno local (`java -version`, `./mvnw test`, `./mvnw spring-boot:run`) | D5 | Abierto: falta el resultado | Antes de cerrar el Día 1 |
+| P2 | Nombre del starter de Spring Cloud Gateway WebFlux para el train 2026.0.0 | D4 | Abierto | Día 2, antes del pom |
+| P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 | Documentación de API | Abierto | Día 3, antes del pom |
+| P4 | Compatibilidad de Lombok con la versión de Java definitiva | D5 | Abierto | Día 3, antes del pom |
+| P5 | Healthcheck de Eureka con `curl` dentro de la imagen | D6 | En verificación: se confirma al ejecutar `docker compose up --build` | Día 1 |
+| P6 | Cancelación de reservas y `DELETE` | D7 | Cerrado: baja lógica a CANCELADA | 2026-12-06 |
+| P7 | Códigos HTTP cuando el usuario o recurso referenciado no existe | D3 | Abierto | Día 5 |
+| P8 | Tecnología del frontend (Thymeleaf o React, Vue, Angular) | | Abierto | Día 7 |
+| P9 | Tipo de dato de fechas | D1 | Cerrado: `TIMESTAMP` con `LocalDateTime`, según [[DATABASE]] | 2026-12-06 |
+| P10 | Usuarios de base de datos por servicio (refuerzo opcional, no aprobado) | D1 | Abierto | Si sobra tiempo |
+| P11 | Constraint de exclusión para impedir solapamientos de forma atómica (opcional, no aprobado) | D7 | Abierto | Si sobra tiempo |
+| P12 | Idioma de las constantes de enumeraciones | D8 | Cerrado: valores en español | 2026-12-06 |
+| P13 | Ajustes opcionales de Eureka en contenedores: `prefer-ip-address` y autopreservación en desarrollo | D6 | Abierto | Día 2 |
+| P14 | Disponibilidad de imágenes `eclipse-temurin:27` para arm64 (relevante si el equipo de desarrollo es arm64, por ejemplo Apple Silicon) | D5 | Abierto | Día 1, al construir la imagen |
+
+### 7. Registro de cambios
 
 | Fecha | Cambio |
 |---|---|
 | 2026-12-06 | Creación del registro. D1, D2, D3, D4, D6, D7 y D8 aprobadas; D5 pendiente de verificación |
+| 2026-12-06 | Se cierran P6, P9 y P12. D5 queda provisional en Java 27. Se registran las decisiones de implementación I1 a I7 del Día 1 y se agrega P14 |
 
 ## Véase También
 - [[ARCHITECTURE]]

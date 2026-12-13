@@ -66,7 +66,7 @@ Dependencias clave:
 - Dockerfile de `eureka-server` (sin reescribir el código existente).
 - `docker-compose.yml` con `postgres` y `eureka-server`, red interna, volumen persistente, healthchecks y variables de entorno con valores predeterminados.
 - `.env.example`.
-- `db/init/` con schemas, tablas, llaves foráneas, restricciones y datos iniciales.
+- `db/init/` con `01-schema.sql` (schemas, tablas, llaves foráneas, restricciones, índices) y `02-seed.sql` (datos iniciales).
 - Verificación: `docker compose up --build`; Eureka responde en `http://localhost:8761`; las tablas existen en los tres schemas; las llaves foráneas están creadas.
 - Entregable: resumen de etapa 1.
 
@@ -99,7 +99,7 @@ Día 5:
 - Entidades `Booking` e `Incident` (con `userId` y `resourceId` como `Long`, sin relaciones JPA entre servicios).
 - Cliente `RestClient` con balanceo de carga hacia `user-service` y `resource-service`.
 - Creación de reserva con validación de usuario, recurso y estado del recurso; detección de solapamiento.
-- CRUD de reservas.
+- CRUD de reservas; `DELETE` implementado como baja lógica (estado CANCELADA, solo desde RESERVADA).
 
 Día 6:
 

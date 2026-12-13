@@ -146,7 +146,7 @@ Daños reportados sobre una reserva.
 Comportamiento esperado de la API:
 
 - Eliminar un usuario o recurso con reservas asociadas viola la llave foránea; el servicio traduce `DataIntegrityViolationException` a una respuesta HTTP 409.
-- Eliminar una reserva con incidentes asociados produce igualmente un 409.
+- La API no elimina reservas físicamente: la baja es lógica (estado CANCELADA, ver D7 en [[DECISIONS]]). La restricción `RESTRICT` sobre `fk_booking_id` protege el historial a nivel de base de datos.
 
 ### 6. Restricciones adicionales
 
@@ -173,15 +173,19 @@ Las entidades y sus campos usan nombres en inglés; las columnas conservan los n
 Reglas de mapeo:
 
 - `userId` y `resourceId` en `Booking` son campos `Long` simples. No hay `@ManyToOne` hacia `User` ni `Resource` (condición aprobada).
-- Los campos de fecha usan `LocalDateTime`; las enumeraciones usan `@Enumerated(EnumType.STRING)`.
+- Los campos de fecha usan `LocalDateTime` (columnas `TIMESTAMP`); las enumeraciones usan `@Enumerated(EnumType.STRING)`.
+- Los valores de las enumeraciones (roles, categorías, estados) se almacenan y se exponen en español, con constantes Java idénticas (`RESERVADA`, `EN_PRESTAMO`, `ESTUDIANTE`, etc.).
+- Las columnas `id` son `GENERATED ALWAYS AS IDENTITY`: las entidades usan `@GeneratedValue(strategy = GenerationType.IDENTITY)`.
 - Los nombres de campos Java son una propuesta y se confirman al implementar cada servicio.
 
 ### 8. Creación e inicialización
 
-- Un script SQL en `db/init/` crea la base, los schemas, las tablas, las llaves foráneas, las restricciones y los datos iniciales, en el orden `users`, `resources`, `bookings`. Se monta en `/docker-entrypoint-initdb.d` de la imagen de PostgreSQL.
+- La base `unispace` la crea la imagen de PostgreSQL a partir de `POSTGRES_DB`. Dos scripts en `db/init/`, montados en `/docker-entrypoint-initdb.d` y ejecutados en orden alfabético, crean el resto:
+  - `01-schema.sql`: schemas, tablas, llaves foráneas, restricciones e índices, en el orden `users`, `resources`, `bookings`.
+  - `02-seed.sql`: datos iniciales de demostración.
 - Los servicios no crean ni modifican tablas: usan `ddl-auto=validate`, de modo que cualquier divergencia entre entidades y esquema falla al arrancar.
-- Este script cumple el requisito de entrega de "script SQL con datos iniciales".
-- Los datos iniciales incluyen ejemplos suficientes para demostrar el sistema: usuarios de distintos roles, recursos de cada categoría, reservas en distintos estados e incidentes.
+- Estos scripts cumplen el requisito de entrega de "script SQL con datos iniciales".
+- Los datos iniciales (personas y correos ficticios, dominio `unispace.test`) incluyen 6 usuarios de los tres roles, 7 recursos de las tres categorías y estados, 5 reservas en los cuatro estados y 1 incidente. Las fechas de las reservas son relativas al momento del primer arranque y no se solapan.
 - El script solo se ejecuta con el volumen vacío. Para reiniciar la base: `docker compose down -v` seguido de `docker compose up --build`.
 - Las credenciales de PostgreSQL se pasan por variables de entorno con valores predeterminados de desarrollo (D6).
 
@@ -189,10 +193,8 @@ Reglas de mapeo:
 
 | Id | Pendiente |
 |---|---|
-| P9 | Tipo de dato definitivo para fechas (`TIMESTAMP` frente a `TIMESTAMPTZ`); la propuesta actual es `TIMESTAMP` con `LocalDateTime` |
 | P10 | Usuarios de base de datos por servicio con permisos limitados a su schema (refuerzo opcional, no aprobado) |
 | P11 | Constraint de exclusión en PostgreSQL para impedir solapamientos de forma atómica (opcional, no aprobado) |
-| P6 | Semántica de `DELETE` sobre reservas (ver [[DECISIONS]]) |
 
 ## Véase También
 - [[ARCHITECTURE]]
