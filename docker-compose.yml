@@ -1,0 +1,45 @@
+name: unispace
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-unispace}
+      POSTGRES_USER: ${POSTGRES_USER:-unispace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unispace_dev}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - unispace-net
+
+  eureka-server:
+    build:
+      context: ./eureka-server
+      args:
+        JAVA_VERSION: ${JAVA_VERSION:-27}
+    ports:
+      - "${EUREKA_PORT:-8761}:8761"
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
+    networks:
+      - unispace-net
+
+networks:
+  unispace-net:
+
+volumes:
+  postgres_data:
