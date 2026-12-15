@@ -180,7 +180,7 @@ La devolución no elimina la reserva: actualiza su estado a DEVUELTA y registra 
 #### 4.4 Manejo de errores de comunicación
 
 - Si un servicio dependiente no responde, `booking-service` traduce el fallo a una respuesta 503 con un mensaje descriptivo.
-- El API Gateway devuelve un cuerpo JSON uniforme para errores 503 y 504.
+- El API Gateway responde con el cuerpo JSON de errores de Spring Boot (estado, mensaje y ruta), sin código propio. Un servicio sin instancias registradas produce 503; los tiempos de espera de conexión (2 s) y de respuesta (10 s) producen 504. Un cliente que solicita explícitamente `text/html`, como un navegador, recibe la página de error HTML.
 - No se incorpora Circuit Breaker en el alcance actual.
 - Cada servicio centraliza sus excepciones de dominio en un manejador global (`@RestControllerAdvice`) y valida las entradas con Jakarta Validation.
 
@@ -190,7 +190,7 @@ La devolución no elimina la reserva: actualiza su estado a DEVUELTA y registra 
 - Cada cliente se registra con su `spring.application.name`: `api-gateway`, `user-service`, `resource-service`, `booking-service`.
 - Dentro de contenedores, la dirección de Eureka se inyecta mediante variable de entorno apuntando al nombre del servicio Docker (`eureka-server`), nunca a `localhost`.
 - Cambios previstos sobre el componente existente: Dockerfile y entrada en `docker-compose.yml`. El endpoint `/actuator/health` ya está disponible por la dependencia `actuator`.
-- Ajustes opcionales a validar en la etapa de infraestructura: registro de instancias por IP (`prefer-ip-address`) y desactivación del modo de autopreservación en desarrollo.
+- Los clientes de Eureka se registran por IP (`eureka.instance.prefer-ip-address=true`), de modo que la resolución no dependa del nombre de host del contenedor. La autopreservación de Eureka permanece en su valor predeterminado.
 
 ### 6. API Gateway
 
@@ -206,7 +206,7 @@ La devolución no elimina la reserva: actualiza su estado a DEVUELTA y registra 
 | `/api/bookings/**` | `lb://booking-service` |
 | `/api/incidents/**` | `lb://booking-service` |
 
-Pendiente: confirmar el nombre exacto del starter de Gateway WebFlux en Spring Cloud 2026.0.0 antes de crear el `pom.xml`.
+Starter: `spring-cloud-starter-gateway-server-webflux` (Spring Cloud Gateway 5.1.0). Las propiedades usan el prefijo `spring.cloud.gateway.server.webflux`; el prefijo anterior ya no se soporta desde Spring Cloud 2026.0.0. Las rutas no eliminan el prefijo: los servicios exponen `/api/...` directamente. `booking-service` atiende dos prefijos (`/api/bookings/**` y `/api/incidents/**`) mediante una única ruta.
 
 ### 7. Estrategia de persistencia
 
@@ -254,7 +254,6 @@ unispace-plataform/
 | Id | Pendiente |
 |---|---|
 | P1 | Versión de Java (D5): 27 o 25 LTS, según verificación local e imágenes Docker |
-| P2 | Nombre del starter de Spring Cloud Gateway WebFlux para el train 2026.0.0 |
 | P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 |
 | P4 | Compatibilidad de Lombok con la versión de Java definitiva |
 | P5 | Comando de healthcheck por contenedor (disponibilidad de `curl` o `wget` en la imagen) |
