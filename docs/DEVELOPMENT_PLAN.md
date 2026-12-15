@@ -73,10 +73,10 @@ Dependencias clave:
 #### Día 2. API Gateway
 
 - Proyecto `api-gateway` con Spring Cloud Gateway (WebFlux), cliente de Eureka y Dockerfile.
-- Configuración de rutas por prefijo y respuesta JSON uniforme para errores 503 y 504.
+- Configuración de rutas por prefijo, timeouts de conexión y respuesta, y errores 503 y 504 con el manejador de errores de Spring Boot.
 - Incorporación al compose con dependencia de Eureka saludable.
 - Verificación: el Gateway aparece registrado en Eureka; una ruta sin servicio disponible devuelve el error JSON definido.
-- Pendiente a resolver antes del pom: nombre del starter (P2).
+- Starter confirmado en la documentación oficial (P2 cerrado).
 
 #### Día 3. user-service
 
