@@ -1,3 +1,16 @@
 spring:
   application:
     name: user-service
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  server:
+    port: 8081
+
+  eureka:
+    client:
+      service-url:
+        defaultZone: ${EUREKA\_URL:http://localhost:8761/eureka/}
+    instance:
+      prefer-ip-address: true
