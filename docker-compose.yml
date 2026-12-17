@@ -108,6 +108,31 @@ services:
     networks:
       - unispace-net
 
+  booking-service:
+    build:
+      context: ./booking-service
+      args:
+        JAVA_VERSION: ${JAVA_VERSION:-27}
+    environment:
+      EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-unispace}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-unispace}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-unispace_dev}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8082/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 60s
+    networks:
+      - unispace-net
+
 networks:
   unispace-net:
 
