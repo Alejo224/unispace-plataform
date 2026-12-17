@@ -76,12 +76,12 @@ public class UserServiceImpl implements UserService {
 			userRepository.delete(user);
 			userRepository.flush();
 		} catch (DataIntegrityViolationException ex) {
-			throw new UserInUseException("Usuario en uso id: " + id);
+			throw new UserInUseException(id);
 		}
 	}
 
 	private User findUser(Long id) {
-		return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException("Usuario no encontrado id: " + id));
+		return userRepository.findById(id).orElseThrow(() -> new UserNotFoundException(id));
 	}
 
 }

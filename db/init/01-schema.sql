@@ -1,5 +1,6 @@
 -- Unispace: schemas, tablas, llaves foraneas y restricciones.
 -- Cada microservicio es propietario de un schema. Las llaves foraneas entre
+-- schemas son un compromiso arquitectonico para cumplir el requisito academico
 -- y no representan aislamiento completo de datos (ver docs/DATABASE.md).
 
 CREATE SCHEMA users;
@@ -15,7 +16,8 @@ CREATE TABLE users.users (
     CONSTRAINT pk_users PRIMARY KEY (id),
     CONSTRAINT uq_users_codigo_estudiante UNIQUE (codigo_estudiante),
     CONSTRAINT uq_users_correo UNIQUE (correo),
-    CONSTRAINT ck_users_rol CHECK (rol IN ('ESTUDIANTE', 'DOCENTE', 'ADMIN'))
+    CONSTRAINT ck_users_rol CHECK (rol IN ('ESTUDIANTE', 'DOCENTE', 'ADMIN')),
+    CONSTRAINT ck_users_estudiante_codigo CHECK (rol <> 'ESTUDIANTE' OR codigo_estudiante IS NOT NULL)
 );
 
 CREATE TABLE resources.resources (

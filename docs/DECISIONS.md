@@ -131,7 +131,7 @@
 - `resource-service` es dueño del estado permanente del recurso; `booking-service` calcula la disponibilidad por franja horaria.
 - Backend primero; frontend después de que las APIs funcionen.
 
-### 5. Decisiones de implementación (Días 1 y 2)
+### 5. Decisiones de implementación (Días 1 a 3)
 
 Decisiones técnicas menores tomadas al implementar la infraestructura. Son revisables sin afectar D1 a D8.
 
@@ -150,6 +150,19 @@ Decisiones técnicas menores tomadas al implementar la infraestructura. Son revi
 | I11 | Dependencias del Gateway: `gateway-server-webflux`, `netflix-eureka-client`, `loadbalancer`, `actuator`. El starter de balanceo se declara explícitamente porque `lb://` lo requiere | No depender de una dependencia transitiva para una función esencial |
 | I12 | Prefijo `spring.cloud.gateway.server.webflux.*` en toda la configuración, con una prueba que verifica que las tres rutas se cargan | El prefijo anterior ya no se soporta desde 2026.0.0 y una propiedad con prefijo erróneo se ignora en silencio. Parte de la documentación oficial aún muestra el prefijo antiguo |
 | I13 | Puerto del Gateway publicado en el host mediante `GATEWAY_PORT` (8080 por defecto) | Único punto de entrada de clientes |
+| I14 | Lombok se usa desde `resource-service` y en los servicios siguientes, limitado a `@Getter`, `@Setter`, `@NoArgsConstructor` y `@RequiredArgsConstructor`, sin `@Data` en entidades. El desarrollador convierte `user-service` por su cuenta | Reduce código repetitivo. Los DTO siguen como `record` |
+| I15 | La conexión a la base de datos se define solo con variables de entorno (`SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD`) en `docker-compose.yml`; `application.yaml` no contiene datasource | Sin credenciales en archivos de configuración de aplicación. Para ejecutar fuera de Docker deben definirse esas variables |
+| I16 | Normalización en el DTO: se recortan espacios y un `studentCode` vacío pasa a nulo | Evita duplicados invisibles y permite varios usuarios sin código (UNIQUE admite múltiples NULL) |
+| I17 | La unicidad de correo y código se comprueba antes de modificar la entidad y responde 409. La restricción UNIQUE de la base queda como respaldo (también 409) | Con el flush automático de Hibernate, modificar primero dispararía la violación de la base antes de la comprobación |
+| I18 | `deleteUser` ejecuta `delete` y `flush` dentro del servicio y convierte la violación de llave foránea en `UserInUseException` (409) | La violación ocurre dentro del método y es verificable en pruebas, en lugar de producirse al confirmar la transacción |
+| I19 | Manejador global de excepciones sin captura genérica de `Exception`; los errores no previstos (405, ruta inexistente, 500) usan la respuesta de error de Spring Boot | Un manejador genérico convertiría errores del framework, como 405, en 500 |
+| I20 | Pruebas unitarias de servicio (Mockito) y de controlador (MockMvc independiente); sin pruebas de repositorio ni `contextLoads` | Requerirían base de datos (Testcontainers o H2, no aprobados). La integración con PostgreSQL se valida con `ddl-auto=validate` al arrancar y con pruebas HTTP en Docker Compose |
+| I21 | `user-service` no publica puertos al host; se accede solo mediante el Gateway | Arquitectura aprobada: el Gateway es el único punto de entrada |
+| I22 | Lombok fijado en 1.18.48 mediante `<lombok.version>` en el pom, con `annotationProcessorPaths` en `maven-compiler-plugin` y exclusión de Lombok en `spring-boot-maven-plugin` | 1.18.48 es la primera versión con soporte para JDK 27 y no se pudo confirmar qué versión gestiona Boot 4.2.0. Desde JDK 23, `javac` ya no ejecuta procesadores de anotaciones implícitamente, por lo que deben declararse |
+| I23 | Los filtros de `GET /api/resources` (`category`, `status`) usan métodos derivados de Spring Data (cuatro combinaciones) en lugar de una consulta JPQL con parámetros nulos | Evita problemas de tipado de parámetros nulos en PostgreSQL, que solo se detectarían en ejecución |
+| I24 | `status` es obligatorio al crear y al actualizar un recurso; no se aplica un valor por defecto implícito | Un único DTO para `POST` y `PUT`, con contrato explícito. El nombre del recurso no es único (no existe esa restricción en la base) |
+| I25 | Enumeraciones de `resource-service`: `ResourceCategory` y `ResourceStatus`, con valores en español (P12) | Evita ambigüedad con los estados de reserva |
+| I26 | `studentCode` obligatorio cuando `role` es ESTUDIANTE: restricción de clase `@StudentCodeRequiredForStudents` en `UserRequest` (error 400 asociado al campo `studentCode`) y CHECK `ck_users_estudiante_codigo` en la base | Integridad a ambos niveles. Aplica a `POST` y `PUT`. Requiere `docker compose down -v` para aplicar el CHECK en volúmenes existentes |
 
 ### 6. Registro de pendientes de verificación
 
@@ -157,8 +170,8 @@ Decisiones técnicas menores tomadas al implementar la infraestructura. Son revi
 |---|---|---|---|---|
 | P1 | Verificar entorno local (`java -version`, `./mvnw test`, `./mvnw spring-boot:run`) | D5 | Cerrado: Java 27 funciona | Día 1 |
 | P2 | Nombre del starter de Spring Cloud Gateway WebFlux para el train 2026.0.0 | D4 | Cerrado: `spring-cloud-starter-gateway-server-webflux` | Día 2 |
-| P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 | Documentación de API | Abierto | Día 3, antes del pom |
-| P4 | Compatibilidad de Lombok con la versión de Java definitiva | D5 | Abierto | Día 3, antes del pom |
+| P3 | Versión de springdoc-openapi compatible con Spring Boot 4.2 | Documentación de API | Abierto | Día 7, al documentar la API |
+| P4 | Compatibilidad de Lombok con la versión de Java definitiva | D5 | Cerrado: Lombok 1.18.48 añade soporte para JDK 27; versión fijada en el pom (I22) | Día 4 |
 | P5 | Healthcheck de Eureka con `curl` dentro de la imagen | D6 | Cerrado: healthcheck con `curl` funciona | Día 1 |
 | P6 | Cancelación de reservas y `DELETE` | D7 | Cerrado: baja lógica a CANCELADA | 2026-12-06 |
 | P7 | Códigos HTTP cuando el usuario o recurso referenciado no existe | D3 | Abierto | Día 5 |
@@ -170,6 +183,7 @@ Decisiones técnicas menores tomadas al implementar la infraestructura. Son revi
 | P13 | Ajustes opcionales de Eureka en contenedores: `prefer-ip-address` y autopreservación en desarrollo | D6 | Cerrado: `prefer-ip-address` adoptado en los clientes; autopreservación sin cambios | Día 2 |
 | P14 | Disponibilidad de imágenes `eclipse-temurin:27` para arm64 | D5 | Cerrado: la imagen se construyó y ejecutó en el equipo de desarrollo | Día 1 |
 | P15 | Configuración CORS del Gateway para el frontend | D4 | Abierto | Día 7, junto con la elección del frontend (P8) |
+| P16 | Si `studentCode` debe ser obligatorio cuando el rol es ESTUDIANTE | D2 | Cerrado: obligatorio para ESTUDIANTE, opcional para DOCENTE y ADMIN (I26) | Día 4 |
 
 ### 7. Registro de cambios
 
@@ -179,6 +193,8 @@ Decisiones técnicas menores tomadas al implementar la infraestructura. Son revi
 | 2026-12-06 | Se cierran P6, P9 y P12. D5 queda provisional en Java 27. Se registran las decisiones de implementación I1 a I7 del Día 1 y se agrega P14 |
 | 2026-12-13 | Día 1 verificado: PostgreSQL y Eureka funcionan con Docker Compose. Se cierran D5 (Java 27), P1, P5 y P14 |
 | 2026-12-13 | Día 2: se cierran P2 y P13; se registran I8 a I13 y se agrega P15 |
+| 2026-12-13 | Día 3: `user-service` implementado; se cierra P4; se registran I14 a I21 y se agrega P16 |
+| 2026-12-13 | Día 4: `resource-service` implementado con Lombok (reabre y cierra P4, I14 e I22 revisados); se cierra P16 con la regla de `studentCode`; se registran I22 a I26 |
 
 ## Véase También
 - [[ARCHITECTURE]]

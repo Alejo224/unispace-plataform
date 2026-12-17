@@ -5,7 +5,7 @@ WORKDIR /workspace
 COPY .mvn/ .mvn/
 COPY --chmod=755 mvnw pom.xml ./
 COPY src/ src/
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -DskipTests
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp package -Dmaven.test.skip=true
 
 FROM eclipse-temurin:${JAVA_VERSION}-jre
 WORKDIR /app
