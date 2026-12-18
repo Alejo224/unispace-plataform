@@ -187,19 +187,22 @@ React 19 con Vite y `react-router-dom`, compilada y servida con nginx. Cada secc
 > 📸 **Captura 05: Pantalla de Usuarios con datos**
 > Guardar como `docs/capturas/05-front-usuarios.png`
 
-<img width="1778" height="809" alt="Captura desde 2026-12-17 20-06-28" src="https://github.com/user-attachments/assets/cfee4920-3cbe-43b6-930e-0204bb82a5fd" />
+<img width="1680" height="685" alt="image" src="https://github.com/user-attachments/assets/46eefb7f-2303-42c7-a7a4-e3a0bce11781" />
+
 
 
 > 📸 **Captura 06: Pantalla de Recursos con datos**
 > Guardar como `docs/capturas/06-front-recursos.png`
 
-<img width="1588" height="720" alt="image" src="https://github.com/user-attachments/assets/a801e8af-fe65-456b-ace4-d7f38c08cacd" />
+<img width="1568" height="761" alt="image" src="https://github.com/user-attachments/assets/b171e41d-09f9-4867-bda0-66fc2f9dace6" />
+
 
 
 > 📸 **Captura 07: Pantalla de Reservas con datos**
 > Guardar como `docs/capturas/07-front-reservas.png`
 
-<img width="1680" height="685" alt="image" src="https://github.com/user-attachments/assets/a9c39fe2-4fa1-4315-8f35-cfe2e4176db8" />
+<img width="1568" height="761" alt="image" src="https://github.com/user-attachments/assets/1d185848-0820-469f-bdaf-6cc42b6db21f" />
+
 
 
 > 📸 **Captura 08: Pantalla de Incidentes con datos**
@@ -208,10 +211,12 @@ React 19 con Vite y `react-router-dom`, compilada y servida con nginx. Cada secc
 <img width="1680" height="685" alt="image" src="https://github.com/user-attachments/assets/5c2d0421-3026-444f-9856-76b65b76c667" />
 
 
-> 📸 **Captura 09: Formulario con un registro nuevo creado**
+> 📸 **Captura 09: Editar con un registro **
 > Guardar como `docs/capturas/09-front-registro.png`
+<img width="1475" height="808" alt="image" src="https://github.com/user-attachments/assets/b6c0dbd6-0d85-487e-b18a-b758bad2e72e" />
 
-![Registro de un nuevo elemento](docs/capturas/09-front-registro.png)
+
+
 
 ### Pruebas de reglas de negocio
 
@@ -219,6 +224,8 @@ React 19 con Vite y `react-router-dom`, compilada y servida con nginx. Cada secc
 > Guardar como `docs/capturas/10-error-solapamiento.png`
 
 <img width="1680" height="685" alt="image" src="https://github.com/user-attachments/assets/3c26a06a-071d-4d67-a21f-659c05aea56b" />
+
+<img width="770" height="952" alt="image" src="https://github.com/user-attachments/assets/61540671-b0ef-46d1-9a86-ab2253ed1e3e" />
 
 
 
