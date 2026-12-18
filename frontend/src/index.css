@@ -13,3 +13,8 @@ button { align-self: end; background: var(--marca); color: white; cursor: pointe
 table { width: 100%; border-collapse: collapse; background: white; }
 th, td { text-align: left; padding: .6rem; border-bottom: 1px solid var(--linea); }
 .error { color: #a32626; }
+.editando { grid-column: 1 / -1; margin: 0; font-weight: 600; color: var(--marca); }
+.acciones { display: flex; gap: .4rem; }
+.acciones button { padding: .3rem .6rem; }
+button.secundario { background: white; color: var(--tinta); }
+button.peligro { background: #a32626; }
